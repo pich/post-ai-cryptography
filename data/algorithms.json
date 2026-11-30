@@ -1,0 +1,570 @@
+{
+ "tag": "LAB",
+ "title": "The catalogue: 60 algorithms, five families, five tiers",
+ "table_caption": "Sixty cryptographic algorithms by family, with risk tier, what each rests on, what an AI-found improvement would most plausibly look like, exposure to a quantum computer and a recommended action",
+ "caption": "Tiers are my editorial judgment as of 29 November 2026, not a measurement: 1 Bedrock, 2 Solid, 3 Watch, 4 Exposed, 5 Gone. No algorithm in tiers 1 to 4 has a published practical break. Tier 5 holds algorithms that are broken, withdrawn, deprecated or sized within reach of a large GPU fleet; HAWK, SIKE and Rainbow were candidates that never became standards. The quantum column says what a large quantum computer would do, and such a machine does not exist today.",
+ "families": [
+  {
+   "id": "kem",
+   "name": "Key exchange and encryption"
+  },
+  {
+   "id": "sig",
+   "name": "Digital signatures"
+  },
+  {
+   "id": "sym",
+   "name": "Symmetric ciphers"
+  },
+  {
+   "id": "hash",
+   "name": "Hash functions and MACs"
+  },
+  {
+   "id": "pw",
+   "name": "Password hashing and key derivation"
+  }
+ ],
+ "algorithms": [
+  {
+   "name": "X25519MLKEM768 (TLS 1.3 hybrid)",
+   "family": "kem",
+   "tier": 2,
+   "quantum": "holds",
+   "rests_on": "X25519 and ML-KEM-768 together; both must fail",
+   "ai_risk": "An attacker needs two unrelated results, one on elliptic curves and one on lattices. The idea has been tested by a real break: half of the post-quantum connections in a 2019 browser experiment used SIKE, and by [Daniel J. Bernstein's account](https://blog.cr.yp.to/20240102-hybrid.html) the X25519 half is why no user data was exposed when SIKE fell.",
+   "action": "Turn it on at every TLS endpoint; it is [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) and the default in current browsers."
+  },
+  {
+   "name": "mlkem768x25519-sha256 (SSH hybrid)",
+   "family": "kem",
+   "tier": 2,
+   "quantum": "holds",
+   "rests_on": "X25519 and ML-KEM-768 together, for SSH",
+   "ai_risk": "The same two-assumption argument as the TLS hybrid. It is [RFC 10042](https://www.rfc-editor.org/rfc/rfc10042.html) and has been the OpenSSH default since [version 10.0](https://www.openssh.org/txt/release-10.0) of 9 April 2025.",
+   "action": "Run OpenSSH 10.0 or newer on both ends and check the negotiated key exchange."
+  },
+  {
+   "name": "sntrup761x25519-sha512 (SSH hybrid with Streamlined NTRU Prime)",
+   "family": "kem",
+   "tier": 2,
+   "quantum": "holds",
+   "rests_on": "X25519 and an NTRU lattice problem together",
+   "ai_risk": "The lattice half is Streamlined NTRU Prime, designed to avoid the cyclotomic rings used by most structured lattice schemes, and the X25519 half covers a surprise there. It was the OpenSSH default from April 2022 until version 10.0 and is [RFC 9941](https://www.rfc-editor.org/rfc/rfc9941.html).",
+   "action": "Keep it where ML-KEM is not available yet; prefer mlkem768x25519-sha256 for new setups."
+  },
+  {
+   "name": "X25519 and X448",
+   "family": "kem",
+   "tier": 2,
+   "quantum": "falls",
+   "rests_on": "Elliptic-curve discrete logarithm on Curve25519 and Curve448",
+   "ai_risk": "The best attack is still generic search, and Sophie Schmieg's explanation is that elliptic curves are close to [the most generic discrete-log groups](https://keymaterial.net/2025/12/13/a-very-unscientific-guide-to-the-security-of-various-pqc-algorithms/) there are, which leaves little structure for anyone to find. The known way in is a quantum computer: Google's [March 2026 estimate](https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/) for a 256-bit curve is fewer than 500,000 physical qubits.",
+   "action": "Use X25519 as the classical half of a hybrid, not alone for data that must stay secret for years."
+  },
+  {
+   "name": "ECDH on NIST P-256 and P-384",
+   "family": "kem",
+   "tier": 2,
+   "quantum": "falls",
+   "rests_on": "Elliptic-curve discrete logarithm on a standard prime curve",
+   "ai_risk": "An AI result would have to find structure that forty years of work has not. The one 2026 finding was reassuring: on 16 October Anthropic reported that Claude had traced the unexplained curve seeds to [a standard random-number generator seeded with 1997 timestamps](https://www.anthropic.com/research/ecdsa-curve-origins), and stated that this is no break, attack or weakness.",
+   "action": "Keep using it inside a hybrid; plan its retirement on the 2035 schedule."
+  },
+  {
+   "name": "ML-KEM-768 and ML-KEM-1024 (FIPS 203)",
+   "family": "kem",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "Module learning with errors, a structured lattice problem",
+   "ai_risk": "The plausible result is a loss of margin, as happened to HAWK, more than a collapse: the first attack to use ML-KEM's module structure, in [February 2026](https://eprint.iacr.org/2026/279), gained about 1 bit, and a claimed quantum algorithm for the underlying problem was [withdrawn in April 2024](https://eprint.iacr.org/2024/555) after a bug was found. No published attack threatens either parameter set as of 29 November 2026.",
+   "action": "Deploy it now, inside a hybrid with X25519."
+  },
+  {
+   "name": "ML-KEM-512",
+   "family": "kem",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "The same lattice problem at the smallest parameter set",
+   "ai_risk": "Lattice attacks improve a few bits at a time, and the smallest set has the least room to absorb that. Germany's [BSI](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile) recommends only the 768 and 1024 sets, and [NIST](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) names 768 as the default.",
+   "action": "Choose ML-KEM-768 or larger."
+  },
+  {
+   "name": "FrodoKEM",
+   "family": "kem",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "Plain learning with errors, with no ring structure",
+   "ai_risk": "With no ring or module structure, only a better general lattice algorithm applies, which is why the [BSI](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile) calls it the more conservative choice. Its record has one dent: by [Daniel J. Bernstein's account](https://blog.cr.yp.to/20260630-risk.html), a multi-ciphertext attack disproved a security claim for one parameter set, after which a salted version was introduced.",
+   "action": "Consider it, in a hybrid, where large keys are acceptable and BSI guidance applies."
+  },
+  {
+   "name": "HQC",
+   "family": "kem",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "Decoding random quasi-cyclic codes",
+   "ai_risk": "NIST chose it in March 2025 as a backup to ML-KEM because it rests on [a different problem](https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8545.pdf), and Sophie Schmieg notes that the 2026 attacks on Goppa codes do not reach it. The standard is unfinished: no draft was public on 29 November 2026.",
+   "action": "Wait for the standard and plan for it as the second assumption behind ML-KEM."
+  },
+  {
+   "name": "Classic McEliece",
+   "family": "kem",
+   "tier": 4,
+   "quantum": "holds",
+   "rests_on": "Decoding binary Goppa codes with a hidden structure",
+   "ai_risk": "An assumption from 1978 gained a new attack line in 2026: a proven [quasi-polynomial distinguisher](https://eprint.iacr.org/2026/1630) on 7 August, then key-recovery estimates, one of them [written at Anthropic](https://eprint.iacr.org/2026/1984), whose best estimate is 2^107 to 2^117 operations against 2^151 or more for the general attack. No key for a real parameter set has been recovered and the designers dispute the cost models, but on 1 October 2026 the BSI [advised against it](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/pXf0tF78zfI) for new developments.",
+   "action": "Do not choose it for new designs; keep existing uses hybrid and watch for revised parameters."
+  },
+  {
+   "name": "BIKE",
+   "family": "kem",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "Decoding quasi-cyclic moderate-density parity-check codes",
+   "ai_risk": "No structural break, but NIST passed it over in March 2025: a class of weak keys pushed its decryption failure rate above what its security claim needs, and NIST [judged HQC's analysis](https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8545.pdf) more mature. A sharper failure-rate analysis is the kind of result an automated search could plausibly add.",
+   "action": "Prefer ML-KEM or HQC; BIKE is not on a standards track."
+  },
+  {
+   "name": "RSA-2048, encryption and key transport",
+   "family": "kem",
+   "tier": 4,
+   "quantum": "falls",
+   "rests_on": "Factoring a 2048-bit modulus",
+   "ai_risk": "It would take a new factoring method: the September 2026 records used the existing sieve, and the author of the first puts RSA-2048 at [roughly a billion times harder](https://cognition.com/blog/factoring-rsa-260) than RSA-1024. None is public as of 29 November 2026, but a break here would open recorded traffic and stored messages for good, and [RFC 10015](https://www.rfc-editor.org/rfc/rfc10015.html) already forbids RSA key exchange in TLS 1.2.",
+   "action": "Stop carrying secrets under RSA: use ephemeral hybrid key exchange and re-wrap stored keys."
+  },
+  {
+   "name": "RSA-3072 and RSA-4096, encryption and key transport",
+   "family": "kem",
+   "tier": 4,
+   "quantum": "falls",
+   "rests_on": "Factoring, with more margin against today's sieve",
+   "ai_risk": "A longer modulus buys margin against the known method: NIST rates 3072 bits at [128-bit strength](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf), against 112 for 2048. It buys nothing against a new algorithm or a quantum computer, and [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) deprecates RSA at every size after 2030.",
+   "action": "Do not treat a longer key as the fix; plan the same exit as for RSA-2048."
+  },
+  {
+   "name": "Finite-field Diffie-Hellman, 2048 bits and above",
+   "family": "kem",
+   "tier": 4,
+   "quantum": "falls",
+   "rests_on": "Discrete logarithm in a large prime field",
+   "ai_risk": "An improvement to the number field sieve would most likely hit this together with RSA, because both rest on the same method. The [BSI](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile) recommends 3000-bit groups without a post-quantum partner only until the end of 2031, and OpenSSH's server has [disabled it by default](https://www.openssh.org/txt/release-10.0) since version 10.0.",
+   "action": "Prefer X25519 or a hybrid group and retire finite-field Diffie-Hellman along with RSA."
+  },
+  {
+   "name": "RSA-1024 and smaller, encryption and key transport",
+   "family": "kem",
+   "tier": 5,
+   "quantum": "falls",
+   "rests_on": "Factoring a 1024-bit modulus",
+   "ai_risk": "No new mathematics is needed, only cheaper execution: AI agents built the GPU ports behind the [862-bit](https://cognition.com/blog/factoring-rsa-260) and [896-bit](https://saweis.net/posts/rsa-896.html) factoring records of September 2026. RSA-1024 has not been factored in public, but the author of the first record estimates a cost on the order of 30 million US dollars per key for a hyperscaler or a frontier lab.",
+   "action": "Replace the key now and assume a well-funded attacker can read what it protected."
+  },
+  {
+   "name": "Finite-field Diffie-Hellman, 1024-bit groups",
+   "family": "kem",
+   "tier": 5,
+   "quantum": "falls",
+   "rests_on": "Discrete logarithm in a 1024-bit prime field",
+   "ai_risk": "Same sieve as factoring: the team behind the RSA-240 and RSA-250 records concluded that a discrete logarithm costs [little more than a factorization](https://eprint.iacr.org/2020/697) of the same size. The risk is cheaper execution with AI-built tooling, and one large precomputation serves every connection that shares a prime.",
+   "action": "Remove 1024-bit groups from every server, VPN and device."
+  },
+  {
+   "name": "SIKE and SIDH",
+   "family": "kem",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "Isogenies between supersingular curves, with extra points revealed",
+   "ai_risk": "Broken by people, with no AI and no quantum computer: in July 2022 Castryck and Decru published [a key-recovery attack](https://eprint.iacr.org/2022/975) that broke the SIKEp434 parameter set in about ten minutes on one core, using a theorem from 1997. SIKE was a NIST candidate and never a standard.",
+   "action": "Do not use it."
+  },
+  {
+   "name": "SLH-DSA (FIPS 205)",
+   "family": "sig",
+   "tier": 1,
+   "quantum": "holds",
+   "rests_on": "Only the security of a hash function",
+   "ai_risk": "There is no number theory and no lattice to attack, only SHA-2 or SHAKE. The one dated dent is a 2022 attack that took about 40 bits off one SHA-256-based parameter set of its predecessor SPHINCS+, and the [BSI](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile) notes that the sets standardized in FIPS 205 are not affected.",
+   "action": "Use it for signatures that must verify for decades, where large signatures are acceptable."
+  },
+  {
+   "name": "LMS and XMSS (stateful hash-based signatures)",
+   "family": "sig",
+   "tier": 1,
+   "quantum": "holds",
+   "rests_on": "Only a hash function, plus a counter that must never repeat",
+   "ai_risk": "The mathematics gives an attacker less to work with than anything else in this table. The realistic failure is operational: reusing a one-time key is catastrophic, which is why the [NCSC](https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography) limits these schemes to settings where state can be managed reliably.",
+   "action": "Use them for firmware and software signing with hardware-enforced state, as [SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) specifies."
+  },
+  {
+   "name": "Ed25519 and Ed448",
+   "family": "sig",
+   "tier": 2,
+   "quantum": "falls",
+   "rests_on": "Elliptic-curve discrete logarithm, with deterministic nonces",
+   "ai_risk": "The same generic-search barrier as ECDSA, with one failure class removed: the nonce is derived, so a weak random-number generator cannot leak the key. Sophie Schmieg notes the price is [a higher risk from fault attacks](https://keymaterial.net/2026/06/18/on-hybrid-signatures/), and NIST retires EdDSA with ECDSA after 2035.",
+   "action": "Use Ed25519 as today's default for SSH keys and new signing systems."
+  },
+  {
+   "name": "ECDSA on NIST P-256 and P-384",
+   "family": "sig",
+   "tier": 2,
+   "quantum": "falls",
+   "rests_on": "Elliptic-curve discrete logarithm plus a fresh secret nonce per signature",
+   "ai_risk": "The mathematics has given attackers nothing beyond generic search; the failures in practice have been biased or repeated nonces in implementations, which is where AI bug-finding is most likely to pay. Per [Filippo Valsorda](https://words.filippo.io/seeds-solved/), the 2026 finding on the curve seeds rules out one proposed technique for steering the NIST curves toward a weak class.",
+   "action": "Fine for certificates and tokens today; plan the move to post-quantum signatures before 2035."
+  },
+  {
+   "name": "ECDSA and Schnorr on secp256k1 (Bitcoin, Ethereum)",
+   "family": "sig",
+   "tier": 2,
+   "quantum": "falls",
+   "rests_on": "Elliptic-curve discrete logarithm on the secp256k1 curve",
+   "ai_risk": "A factoring result does not touch it, and no attack on the curve better than generic search is public. The dated risk is quantum: Google's [March 2026 estimate](https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/), framed around cryptocurrencies, is fewer than 500,000 physical qubits and minutes of runtime for a 256-bit curve.",
+   "action": "Do not reuse addresses, so public keys stay hidden until spent, and follow each chain's post-quantum plan."
+  },
+  {
+   "name": "ML-DSA with Ed25519 (ssh-mldsa44-ed25519, composite ML-DSA)",
+   "family": "sig",
+   "tier": 2,
+   "quantum": "holds",
+   "rests_on": "A lattice signature and an elliptic-curve signature; both must be forged",
+   "ai_risk": "A forger needs a lattice result and an elliptic-curve result together. OpenSSH enabled the hybrid key type in [version 10.6](https://www.openssh.org/txt/release-10.6) on 6 October 2026 and composite ML-DSA for certificates became [RFC 10073](https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-sigs/) in November 2026; engineers disagree on whether the added complexity pays off for keys that can be rotated.",
+   "action": "Use it where available for long-lived identities such as SSH host keys."
+  },
+  {
+   "name": "ML-DSA (FIPS 204)",
+   "family": "sig",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "Module lattice problems: learning with errors and short integer solutions",
+   "ai_risk": "The same lattice estimates as ML-KEM apply and no 2026 result moved them; Anthropic states that its HAWK attack does not affect lattice cryptography in general. The documented 2026 problem is code: by [Daniel J. Bernstein's count](https://blog.cr.yp.to/20260704-bugs.html), bugs were announced in ML-DSA implementations in libcrux, libgcrypt, RustCrypto and wolfSSL.",
+   "action": "Adopt it for signatures you can rotate, and pair it with a classical signature where rules or lifetimes call for it."
+  },
+  {
+   "name": "FN-DSA (Falcon)",
+   "family": "sig",
+   "tier": 3,
+   "quantum": "holds",
+   "rests_on": "NTRU lattices, signed with floating-point Gaussian sampling",
+   "ai_risk": "Matthew Green wrote that the HAWK attack [does not transfer to Falcon](https://blog.cryptographyengineering.com/2026/07/29/some-notes-about-anthropics-new-results/). The open risks are implementation, which Cloudflare [describes as quite challenging](https://blog.cloudflare.com/pq-2025/) to get right, and process: no draft of FIPS 206 was public on 29 November 2026.",
+   "action": "Do not deploy it before the standard exists; use ML-DSA meanwhile."
+  },
+  {
+   "name": "BLS signatures on BLS12-381",
+   "family": "sig",
+   "tier": 3,
+   "quantum": "falls",
+   "rests_on": "Discrete logarithms on a pairing-friendly curve and in its extension field",
+   "ai_risk": "Pairings add a second target, an extension field where sieve methods apply, and that target has moved before: a [2016 attack](https://eprint.iacr.org/2015/1027) forced larger key sizes for this class of curves. The current [CFRG draft](https://datatracker.ietf.org/doc/draft-irtf-cfrg-pairing-friendly-curves/) puts BLS12-381 at approximately 126 bits.",
+   "action": "Keep it where signature aggregation is needed and track the estimates in the CFRG draft."
+  },
+  {
+   "name": "RSA-2048 signatures (PKCS#1 v1.5 and PSS)",
+   "family": "sig",
+   "tier": 4,
+   "quantum": "falls",
+   "rests_on": "Factoring a 2048-bit modulus",
+   "ai_risk": "A new factoring method would let an attacker forge certificates, software updates and login tokens until verifiers stop trusting the key; no such method is public as of 29 November 2026. The damage would be forgery from that point on, which rotation ends, so this is less urgent than RSA key transport.",
+   "action": "Inventory where it signs, shorten lifetimes and rehearse a rotation to another algorithm."
+  },
+  {
+   "name": "RSA-3072 and RSA-4096 signatures",
+   "family": "sig",
+   "tier": 4,
+   "quantum": "falls",
+   "rests_on": "Factoring, with more margin against today's sieve",
+   "ai_risk": "More margin against the current method and nothing else. A September 2026 paper estimates that RSA keys of [1024 to 4096 bits](https://eprint.iacr.org/2026/2131) lose 15 to 30 bits of security when an attacker can query a raw signing device, and NIST retires every size on [one schedule](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf).",
+   "action": "Acceptable for roots you cannot move yet; do not count a longer key as a migration."
+  },
+  {
+   "name": "DSA",
+   "family": "sig",
+   "tier": 5,
+   "quantum": "falls",
+   "rests_on": "Discrete logarithm in a subgroup of a prime field",
+   "ai_risk": "It shares the number field sieve with RSA and finite-field Diffie-Hellman, so a sieve improvement hits all three. It is already leaving: OpenSSH [removed it in version 10.0](https://www.openssh.org/txt/release-10.0), and the [BSI](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile) recommends it only until 2029.",
+   "action": "Remove DSA keys and stop accepting DSA signatures."
+  },
+  {
+   "name": "Pairings on BN254",
+   "family": "sig",
+   "tier": 4,
+   "quantum": "falls",
+   "rests_on": "Discrete logarithm in a degree-12 extension field",
+   "ai_risk": "Its margin has already been cut once: designed for 128 bits, it is rated at [approximately 100 bits](https://datatracker.ietf.org/doc/draft-irtf-cfrg-pairing-friendly-curves/) since the 2016 improvement to the tower number field sieve. A further sieve improvement would cut into what is left.",
+   "action": "Move new designs to BLS12-381 or a larger curve."
+  },
+  {
+   "name": "UOV and MAYO (multivariate candidates)",
+   "family": "sig",
+   "tier": 4,
+   "quantum": "holds",
+   "rests_on": "Solving multivariate quadratic equations that hide a subspace",
+   "ai_risk": "This family loses bits regularly: a 2025 [wedge attack](https://eprint.iacr.org/2025/1143) took 4 to 20 bits off the UOV parameter sets and about 28 off MAYO2. NIST kept both in its third round in May 2026 but says it is [unlikely to standardize](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8610.pdf) multivariate schemes without a further round of evaluation.",
+   "action": "Do not deploy; these are candidates."
+  },
+  {
+   "name": "RSA-1024 signatures",
+   "family": "sig",
+   "tier": 5,
+   "quantum": "falls",
+   "rests_on": "Factoring a 1024-bit modulus",
+   "ai_risk": "Within reach of cheaper execution of known methods. In September 2026 researchers [forged 1024-bit RSA signatures](https://eprint.iacr.org/2026/2131) without factoring, given temporary access to a device that signs whatever it is handed, after 1,380 core-years of precomputation.",
+   "action": "Distrust and replace every 1024-bit signing key, including old roots and firmware keys."
+  },
+  {
+   "name": "HAWK",
+   "family": "sig",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "A lattice isomorphism problem over cyclotomic rings",
+   "ai_risk": "The one standards candidate ended by an AI-found attack: on 28 July 2026 Anthropic reported that Claude Mythos Preview [cut key recovery](https://www.anthropic.com/research/discovering-cryptographic-weaknesses) for HAWK-256 from about 2^64 operations to about 2^38 by using an overlooked symmetry of the lattice. HAWK was never deployed, its authors [withdrew it](https://hawk-sign.info/) on 29 July, and the attack does not carry over to ML-DSA or Falcon.",
+   "action": "Do not use it."
+  },
+  {
+   "name": "Rainbow",
+   "family": "sig",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "Layered multivariate quadratic equations",
+   "ai_risk": "Broken by a person, not an AI: in February 2022 Ward Beullens [recovered keys](https://eprint.iacr.org/2022/214) for its smallest parameter set in about 53 hours on a laptop. Rainbow was a NIST finalist and never became a standard.",
+   "action": "Do not use it."
+  },
+  {
+   "name": "AES-256",
+   "family": "sym",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "A block cipher design with no algebraic trapdoor",
+   "ai_risk": "Since 2011 the best attack on the full cipher has been only a few times faster than trying every key, and key-recovery attacks reach 9 of its 14 rounds, by the figures in [Wikipedia's AES article](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard). The 2026 AI result concerned 7 rounds of AES-128, so the realistic outcome is one more reduced-round improvement.",
+   "action": "Use it for data at rest and long-lived secrets, in an authenticated mode, and never repeat a GCM nonce under one key."
+  },
+  {
+   "name": "AES-192",
+   "family": "sym",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "The same design with a 192-bit key and 12 rounds",
+   "ai_risk": "Published key-recovery attacks reach 8 of its 12 rounds, by the same figures. It is rarely the option a protocol offers, so most systems choose between AES-128 and AES-256.",
+   "action": "Nothing is wrong with it; AES-256 is the more widely supported choice."
+  },
+  {
+   "name": "ChaCha20-Poly1305 and XChaCha20-Poly1305",
+   "family": "sym",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "An add-rotate-xor stream cipher with a 256-bit key",
+   "ai_risk": "Published attacks reach 7 of its 20 rounds, by the figures in [Wikipedia's Salsa20 article](https://en.wikipedia.org/wiki/Salsa20). Anthropic's July 2026 release reported a preliminary speedup of under ten times on an attack against its relative Salsa20, and Jean-Philippe Aumasson has argued that the round count is [more generous than the evidence requires](https://eprint.iacr.org/2019/1492).",
+   "action": "Use it where AES hardware support is missing, and the XChaCha20 variant when nonces are random."
+  },
+  {
+   "name": "AES-128",
+   "family": "sym",
+   "tier": 2,
+   "quantum": "halved",
+   "rests_on": "The same design with a 128-bit key and 10 rounds",
+   "ai_risk": "On 28 July 2026 Anthropic reported that Claude Mythos Preview sped up the best attack on 7 of the 10 rounds by a factor of [200 to 800](https://www.anthropic.com/research/discovering-cryptographic-weaknesses); it needs about 2^105 chosen plaintexts and Anthropic calls it completely impractical. The full cipher is untouched, and [NIST](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) counts AES-128 as meeting its first post-quantum security category.",
+   "action": "Safe to keep; choose AES-256 for new long-lived data, since the cost is small."
+  },
+  {
+   "name": "Camellia",
+   "family": "sym",
+   "tier": 2,
+   "quantum": "halved",
+   "rests_on": "A block cipher of the AES generation",
+   "ai_risk": "No break is recorded in the sources reviewed for this page. The risk is thinner scrutiny: the [BSI](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile) recommends no block cipher other than AES because the others have been examined much less intensively.",
+   "action": "Keep it only for compatibility and default to AES."
+  },
+  {
+   "name": "Ascon-AEAD128",
+   "family": "sym",
+   "tier": 2,
+   "quantum": "halved",
+   "rests_on": "A permutation-based lightweight cipher with a 128-bit key",
+   "ai_risk": "It is NIST's lightweight standard, listed in [IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) at 128-bit strength. It is younger than AES and less analysed, which is the profile where the 2026 AI results on reduced-round ciphers landed.",
+   "action": "Use it on constrained devices where AES is too costly, and AES-256 elsewhere."
+  },
+  {
+   "name": "SM4",
+   "family": "sym",
+   "tier": 3,
+   "quantum": "halved",
+   "rests_on": "China's national block cipher, with a 128-bit key",
+   "ai_risk": "No break is recorded in the sources reviewed for this page, and it has had far less public analysis than AES. In July 2026 an AI system found a practical attack on 13 of the 24 rounds of [LEA](https://www.anthropic.com/research/discovering-cryptographic-weaknesses), a Korean cipher, which shows where an automated search finds room.",
+   "action": "Use it only where regulation requires it."
+  },
+  {
+   "name": "3DES (Triple DES)",
+   "family": "sym",
+   "tier": 5,
+   "quantum": "halved",
+   "rests_on": "DES applied three times, on a 64-bit block",
+   "ai_risk": "Nothing new is needed: the 64-bit block allows collision attacks on long sessions, shown by [Sweet32](https://sweet32.info/), and NIST's remaining 112-bit symmetric standards will be [disallowed in 2030](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf).",
+   "action": "Remove it from TLS, VPN and file-encryption settings."
+  },
+  {
+   "name": "DES",
+   "family": "sym",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "A 56-bit key",
+   "ai_risk": "Broken by exhaustive key search since the late 1990s. No cleverness is required, only hardware.",
+   "action": "Remove it."
+  },
+  {
+   "name": "RC4",
+   "family": "sym",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "A stream cipher with a biased keystream",
+   "ai_risk": "Statistical biases in its output let an attacker recover plaintext, and [RFC 7465](https://www.rfc-editor.org/rfc/rfc7465) has prohibited it in TLS since 2015.",
+   "action": "Remove it."
+  },
+  {
+   "name": "SHA-256",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "Collision and preimage resistance of a 64-step compression function",
+   "ai_risk": "The best collision attack that runs in practice covers [31 of the 64 steps](https://eprint.iacr.org/2024/349), a 2024 result, and [Wikipedia's attack table](https://en.wikipedia.org/wiki/SHA-2) lists a 2026 paper at 38 steps for about 2^104 work. An AI contribution would most plausibly add a step or two to that frontier; the full function is untouched.",
+   "action": "Keep using it."
+  },
+  {
+   "name": "SHA-384 and SHA-512",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "The same construction with 80 steps and a wider state",
+   "ai_risk": "The reduced-step frontier sits further from the full function than for SHA-256. [NIST](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) places collision search on SHA-384 in post-quantum category 4, against category 2 for SHA-256.",
+   "action": "Prefer SHA-384 for anything signed for decades, where the cost is small."
+  },
+  {
+   "name": "SHA-3 and SHAKE",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "The Keccak sponge permutation, 24 rounds",
+   "ai_risk": "The best collision attacks reach 6 of the 24 rounds and the best preimage attacks 5, according to the [Keccak team's table](https://keccak.team/third_party.html) of third-party results. It shares no design with SHA-2, so a result against one says little about the other.",
+   "action": "Use it as the independent second hash, and wherever a standard such as ML-KEM calls for it."
+  },
+  {
+   "name": "BLAKE2",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "A hash built on the ChaCha core",
+   "ai_risk": "No break is recorded in the sources reviewed for this page, and Jean-Philippe Aumasson, one of its designers, argues that its round count is [overly generous](https://eprint.iacr.org/2019/1492). It is not a NIST-approved function, which matters for compliance.",
+   "action": "Fine where speed matters and FIPS approval does not."
+  },
+  {
+   "name": "HMAC with SHA-256 or SHA-512",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "The hash acting as a pseudorandom function; collisions do not matter",
+   "ai_risk": "HMAC asks less of its hash than a signature does, which is why the collision attacks on MD5 and SHA-1 did not directly break HMAC built on them. A result against HMAC-SHA-256 would have to go much deeper into SHA-256 than any reduced-step attack so far.",
+   "action": "Use HMAC-SHA-256 as the default message authentication code."
+  },
+  {
+   "name": "KMAC",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "The Keccak sponge used with a key",
+   "ai_risk": "It inherits the SHA-3 record: no attack near the full 24 rounds in the [Keccak team's table](https://keccak.team/third_party.html). Nothing in the 2026 AI results concerns it.",
+   "action": "Use it where SHA-3 is already the house hash."
+  },
+  {
+   "name": "Poly1305",
+   "family": "hash",
+   "tier": 1,
+   "quantum": "holds",
+   "rests_on": "A one-time authenticator with a proven forgery bound",
+   "ai_risk": "Its forgery bound is a proven fact that depends on no hard problem, so neither an AI nor a quantum computer changes it. Its risks are a reused one-time key and bugs in the arithmetic.",
+   "action": "Use it only inside a full construction such as ChaCha20-Poly1305."
+  },
+  {
+   "name": "BLAKE3",
+   "family": "hash",
+   "tier": 2,
+   "quantum": "halved",
+   "rests_on": "A reduced-round BLAKE2 core in a tree mode",
+   "ai_risk": "It trades rounds for speed, so it has less margin than BLAKE2 and, dating from 2020, fewer years under attack. Filippo Valsorda lists keyed BLAKE3 as [an acceptable MAC](https://words.filippo.io/right-answers/).",
+   "action": "Use it for speed-critical hashing, and SHA-256 where a standard is required."
+  },
+  {
+   "name": "SHA-1",
+   "family": "hash",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "A 160-bit hash whose collision resistance is broken",
+   "ai_risk": "Collisions have been practical since 2017, and a 2020 chosen-prefix attack cost about 45,000 US dollars, by the figures in [Wikipedia's SHA-1 article](https://en.wikipedia.org/wiki/SHA-1); in July 2026 Anthropic reported a preliminary AI-found speedup of under ten times. Preimage resistance still stands, and NIST disallows SHA-1 in validated modules [after 2030](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf).",
+   "action": "Remove it from signatures and certificates now, and from HMAC and fingerprints on a schedule."
+  },
+  {
+   "name": "MD5",
+   "family": "hash",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "A 128-bit hash whose collision resistance is broken",
+   "ai_risk": "Collisions have been practical for about two decades and were used to forge a certificate authority's certificate. The IETF's [RFC 6151](https://www.rfc-editor.org/rfc/rfc6151) says not to use MD5 for signatures.",
+   "action": "Remove it wherever a signature or integrity check depends on it."
+  },
+  {
+   "name": "Argon2id",
+   "family": "pw",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "A memory-hard function built on the BLAKE2b hash",
+   "ai_risk": "No published attack breaks the function. What machine learning changes is the order of guesses: a [2025 study](https://www.usenix.org/conference/usenixsecurity25/presentation/zou-yunkai) cracked 12.5% to 31.6% of ordinary users within 100 targeted guesses, which no hash setting prevents.",
+   "action": "Use it for new systems, at or above the [OWASP minimum](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) of 19 MiB of memory and 2 passes."
+  },
+  {
+   "name": "scrypt",
+   "family": "pw",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "A memory-hard function built on SHA-256 and Salsa20/8",
+   "ai_risk": "No published attack breaks the function, and its memory cost is what keeps guessing on GPUs expensive. Better guess ordering by learned models applies to it as to every password hash.",
+   "action": "Keep it at or above the [OWASP minimum](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) of N=2^17, r=8, p=1."
+  },
+  {
+   "name": "HKDF",
+   "family": "pw",
+   "tier": 1,
+   "quantum": "halved",
+   "rests_on": "HMAC used to extract and expand key material",
+   "ai_risk": "It stands or falls with HMAC and its hash, and nothing in the record threatens either. It is built for high-entropy inputs such as a Diffie-Hellman secret and gives a password no protection.",
+   "action": "Use it to derive keys from keys, as [RFC 5869](https://www.rfc-editor.org/rfc/rfc5869) describes, and never from passwords."
+  },
+  {
+   "name": "bcrypt",
+   "family": "pw",
+   "tier": 2,
+   "quantum": "halved",
+   "rests_on": "A deliberately slow key setup of the Blowfish cipher",
+   "ai_risk": "Not broken, but not memory-hard, so guessing scales on parallel hardware, and it ignores input beyond 72 bytes. [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) lists it for legacy systems only.",
+   "action": "Keep existing hashes at work factor 10 or more and move users to Argon2id at their next login."
+  },
+  {
+   "name": "PBKDF2",
+   "family": "pw",
+   "tier": 3,
+   "quantum": "halved",
+   "rests_on": "Many iterations of HMAC, with no memory cost",
+   "ai_risk": "Iteration count is its only defense, and iterations are cheap on GPUs and custom chips, so every gain in guess ordering from learned models costs it the most. No attack on the function itself is published.",
+   "action": "Use it only where FIPS compliance requires it, at the [OWASP figure](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) of 600,000 iterations for HMAC-SHA-256."
+  },
+  {
+   "name": "Unsalted fast hashes for passwords (MD5, SHA-1, plain SHA-256)",
+   "family": "pw",
+   "tier": 5,
+   "quantum": "broken",
+   "rests_on": "Nothing: one fast hash per guess",
+   "ai_risk": "No break of the hash is needed, because guessing is the attack and learned models improve it: PassGPT, in 2023, guessed [twice as many previously unseen passwords](https://arxiv.org/abs/2306.01545) as earlier GAN-based tools. Without a salt, one computation tests a guess against every account at once.",
+   "action": "Rehash with Argon2id at next login and force a reset for accounts that never return."
+  }
+ ]
+}

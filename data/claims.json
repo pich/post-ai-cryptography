@@ -1,0 +1,85 @@
+{
+ "tag": "LAB",
+ "title": "Guess the verdict: 13 claims from the viral RSA checklist",
+ "caption": "Verdicts are my editorial judgment from the sources linked in each entry, as of 29 November 2026. The RSA break is hypothetical: each verdict asks whether the claim would hold as written if RSA fell. Misleading marks a claim whose premise is true and whose conclusion does not follow. Claims are restated in my own words; the original list is linked in the text.",
+ "claims": [
+  {
+   "claim": "Replace your RSA SSH keys with Ed25519 keys.",
+   "verdict": "footnote",
+   "why": "SSH keys only sign. The session key comes from the key exchange ([RFC 4253](https://www.rfc-editor.org/rfc/rfc4253)), so in an RSA-only break the risk is a forged login, and an Ed25519 key removes it. `ssh-keygen` has generated Ed25519 keys by default since [OpenSSH 9.5](https://www.openssh.org/txt/release-9.5) in October 2023.",
+   "footnote": "The new key does nothing until the old RSA public key is deleted from every `authorized_keys` file, SSH certificate authority and Git host that accepts it. Recorded sessions were never at risk. Against a quantum computer Ed25519 is no stronger than RSA."
+  },
+  {
+   "claim": "Prefer TLS 1.3 and ECDSA certificates.",
+   "verdict": "footnote",
+   "why": "TLS 1.3 removed static RSA key exchange, so every handshake has forward secrecy and RSA is left only for signatures ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446)). An ECDSA certificate takes RSA out of your own handshake signature, so breaking your key is no longer a way to impersonate you.",
+   "footnote": "What protects recorded traffic is switching off the static RSA cipher suites of TLS 1.2, which [RFC 10015](https://www.rfc-editor.org/rfc/rfc10015.html) forbids since July 2026. An ECDSA certificate does not remove RSA from the chain above it or from the roots that clients trust."
+  },
+  {
+   "claim": "Do not put sensitive data in email that is encrypted with RSA.",
+   "verdict": "footnote",
+   "why": "OpenPGP and S/MIME encrypt each message's session key to the recipient's long-term public key ([RFC 9580](https://www.rfc-editor.org/rfc/rfc9580.html), section 5.1). There is no forward secrecy, so in the hypothetical every stored message encrypted to an RSA key becomes readable once that key falls.",
+   "footnote": "The exposure is mail already sent and stored, so stopping now only limits it. Elliptic-curve mail keys share the design and would fall to a quantum computer. The standard fix is the hybrid keys of [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html), published in June 2026."
+  },
+  {
+   "claim": "Use Signal for your most sensitive conversations.",
+   "verdict": "footnote",
+   "why": "Signal's protocol has no RSA in it. Its handshake combines an elliptic curve with a post-quantum mechanism ([PQXDH specification](https://signal.org/docs/specifications/pqxdh/)), and a third ratchet announced in October 2025 adds ML-KEM-768 ([Signal](https://signal.org/blog/spqr/)). As advice for private conversations it is sound.",
+   "footnote": "Signal's own specification says its authentication is not quantum-secure. A compromised phone or a phished linked device bypasses the cryptography, and a forged app update would defeat any messenger. It remains a consumer app on a consumer phone."
+  },
+  {
+   "claim": "Switch to hybrid post-quantum key exchange: X25519 combined with ML-KEM.",
+   "verdict": "solid",
+   "why": "The hybrid group X25519MLKEM768 is a standard ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html), August 2026) and the default key share in current browsers and in OpenSSL 3.5 or later. On 29 November 2026 I measured 54 of 72 well-known services negotiating it ([survey](https://piszczek.pl/blog/rsa-exposure-survey-2026)). An attacker must break both halves.",
+   "footnote": "None is needed for the verdict. For scope: plain X25519 already survives an RSA-only break, so the ML-KEM half matters against a quantum computer. The step protects key exchange only, and certificates and signatures stay classical."
+  },
+  {
+   "claim": "Do not trust authentication that relies on RSA signatures.",
+   "verdict": "footnote",
+   "why": "In the hypothetical it is true: whoever can break an RSA key can produce valid signatures under it. Signatures carry no retroactive risk to recorded traffic, as the [OpenSSH project](https://www.openssh.org/pq.html) explains, so this problem would start on the day of a break and not before.",
+   "footnote": "As phrased it gives a user nothing to do. The working version sits with the verifier: remove RSA from the accepted algorithms and trusted keys in SSH, token validation, SAML and package keyrings. Long-lived signed records could be backdated and would need re-signing."
+  },
+  {
+   "claim": "Rotate every secret that was ever sent under RSA without forward secrecy.",
+   "verdict": "solid",
+   "why": "In TLS 1.2 static RSA key exchange the client encrypts the session secret to the server's RSA key ([RFC 5246](https://www.rfc-editor.org/rfc/rfc5246), section 7.4.7.1), so one broken key opens every recorded session. I measured 32 of 72 services still completing that handshake when offered nothing else ([survey](https://piszczek.pl/blog/rsa-exposure-survey-2026)).",
+   "footnote": "None is needed for the verdict. For scope: rotation helps only secrets that can change, such as passwords, API keys and wrapped data keys. Documents already sent stay exposed, and rotating to a new RSA key achieves nothing in this scenario."
+  },
+  {
+   "claim": "Disable RSA host keys on your SSH servers.",
+   "verdict": "footnote",
+   "why": "An SSH server proves its identity by signing the handshake with its host key ([RFC 4253](https://www.rfc-editor.org/rfc/rfc4253)). A forged RSA host signature would give an attacker on the network path a man-in-the-middle position at connection time. Current [sshd defaults](https://man.openbsd.org/sshd_config) still load an RSA host key.",
+   "footnote": "The control that works is on the client. If `known_hosts` still lists the server's old RSA key and the client still accepts `rsa-sha2-*` signatures, an attacker can present that old key. Purge those entries and narrow `HostKeyAlgorithms`."
+  },
+  {
+   "claim": "Treat RSA-signed software updates and tokens such as JWTs as untrusted.",
+   "verdict": "footnote",
+   "why": "RS256, an RSA signature, is the default for OpenID Connect ID tokens ([OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)). Of 56 public login providers I checked on 29 November 2026, 50 publish only RSA signing keys ([survey](https://piszczek.pl/blog/rsa-exposure-survey-2026)). In the hypothetical such tokens and RSA-signed updates could be forged.",
+   "footnote": "Short token lifetimes do not help, because a forger mints fresh tokens. Only moving the issuer off RSA and removing RSA keys from verifiers does. For software, untrusted cannot mean unpatched: pin artefact hashes and prefer channels with several independent signatures."
+  },
+  {
+   "claim": "Scan your ECDSA certificate chain for RSA and move to a chain that is elliptic-curve only.",
+   "verdict": "wrong",
+   "why": "A client accepts a certificate that chains to any root it trusts, whatever chain your server sends. About two thirds of trusted roots hold RSA keys: 63 of 95 in Chrome's store, counted from [CCADB](https://ccadb.my.salesforce-sites.com/ccadb/AllCertificateRecordsCSVFormatv4) on 29 November 2026. A forger of one RSA authority could issue a certificate for your name.",
+   "footnote": "The step is correct for a private PKI, where you control the trust store, and for clients that pin your chain. On the public web the fix belongs to root programs and certificate authorities. Site owners can monitor [Certificate Transparency](https://googlechrome.github.io/CertificateTransparency/ct_policy.html) logs."
+  },
+  {
+   "claim": "Bitcoin is unaffected because it uses secp256k1 and SHA-256.",
+   "verdict": "footnote",
+   "why": "Bitcoin's consensus rules use signatures on the secp256k1 curve ([BIP 340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki) specifies the Schnorr variant) and SHA-256 hashing. There is no RSA in transactions or mining, so a break limited to RSA would not reveal wallet keys.",
+   "footnote": "People reach Bitcoin through exchanges, wallet apps and software updates that depend on web certificates and signatures. A break of elliptic curves is a separate event and would hit Bitcoin directly: [Chaincode Labs](https://chaincode.com/bitcoin-post-quantum.pdf) estimated in May 2025 that about 6.26 million BTC sit behind exposed public keys."
+  },
+  {
+   "claim": "Anything encrypted with AES, including disks and password-manager vaults, is unaffected.",
+   "verdict": "wrong",
+   "why": "AES is untouched by an RSA break, but the AES key is often wrapped under RSA. 1Password encrypts a copy of each vault key with a 2048-bit RSA key ([white paper](https://1passwordstatic.com/files/security/1password-white-paper.pdf)), and Azure Storage customer-managed keys must be RSA ([Microsoft](https://learn.microsoft.com/en-us/azure/storage/common/customer-managed-keys-overview)).",
+   "footnote": "Locally unlocked disks and password-only vaults such as KeePass involve no RSA. For hosted password managers an attacker would also need the wrapped keys from the vendor's servers. The useful question is what unwraps your AES key."
+  },
+  {
+   "claim": "WhatsApp and Signal messages are safe, and Signal is safer because it already has post-quantum key agreement.",
+   "verdict": "footnote",
+   "why": "Neither app uses RSA for end-to-end encryption. WhatsApp's [whitepaper](https://www.whatsapp.com/security/WhatsApp-Security-Whitepaper.pdf) of 30 October 2026 describes Curve25519, AES-256 and HMAC-SHA256. Signal adds Kyber-1024 in its handshake and ML-KEM-768 in its ratchet ([Signal](https://signal.org/blog/spqr/)), which matches the parameters the post names.",
+   "footnote": "Signal's post-quantum layer is irrelevant to an RSA-only break. It matters if elliptic curves fall: WhatsApp traffic recorded today would then be exposed, going by its own documentation, and Signal's would not. Both apps authenticate with classical keys."
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+issuer,signing_keys,key_types,key_algs,advertised_algs,rsa_only,jwks_url
+https://accounts.google.com,2,RSA-2048,RS256,RS256,yes,https://www.googleapis.com/oauth2/v3/certs
+https://login.microsoftonline.com/common/v2.0,8,RSA-2048,,RS256,yes,https://login.microsoftonline.com/common/discovery/v2.0/keys
+https://login.live.com,3,RSA-2048,,RS256,yes,https://nexus.passport.com/public/partner/discovery/key
+https://appleid.apple.com,3,RSA-2048,RS256,RS256,yes,https://appleid.apple.com/auth/keys
+https://www.facebook.com,2,RSA-2048,RS256,RS256,yes,https://www.facebook.com/.well-known/oauth/openid/jwks/
+https://www.linkedin.com/oauth,1,RSA-4096,,RS256,yes,https://www.linkedin.com/oauth/openid/jwks
+https://api.login.yahoo.com,6,EC-P-256 RSA-1024,ES256 RS256,ES256 RS256,no,https://api.login.yahoo.com/openid/v1/certs
+https://www.paypal.com,24,EC-P-256 RSA-2048,PS256 RS256,HS256 RS256,no,https://api.paypal.com/v1/oauth2/certs
+https://slack.com,1,RSA-2048,RS256,RS256,yes,https://slack.com/openid/connect/keys
+https://login.salesforce.com,3,RSA-4096,RS256,RS256,yes,https://login.salesforce.com/id/keys
+https://id.twitch.tv/oauth2,1,RSA-2048,RS256,RS256,yes,https://id.twitch.tv/oauth2/keys
+https://discord.com,1,RSA-4096,RS256,RS256,yes,https://discord.com/api/oauth2/keys
+https://accounts.spotify.com,3,RSA-2048,RS256,RS256,yes,https://accounts.spotify.com/oidc/certs/v1
+https://auth.openai.com,4,RSA-2048,RS256,RS256,yes,https://auth.openai.com/.well-known/jwks.json
+https://huggingface.co,1,RSA-2048,,RS256,yes,https://huggingface.co/oauth/jwks
+https://github.com/login/oauth,1,RSA-2048,RS256,RS256,yes,https://github.com/login/oauth/.well-known/jwks
+https://token.actions.githubusercontent.com,4,RSA-2048,RS256,RS256,yes,https://token.actions.githubusercontent.com/.well-known/jwks
+https://gitlab.com,3,RSA-2048 RSA-4096,RS256,RS256,yes,https://gitlab.com/oauth/discovery/keys
+https://api.bitbucket.org/2.0/workspaces/atlassian/pipelines-config/identity/oidc,3,RSA-3072,RS256,RS256,yes,https://api.bitbucket.org/2.0/workspaces/atlassian/pipelines-config/identity/oidc/keys.json
+https://auth.atlassian.com,6,RSA-2048,RS256,HS256 RS256,yes,https://auth.atlassian.com/.well-known/jwks.json
+https://oidc.vercel.com,2,RSA-2048,RS256,RS256,yes,https://oidc.vercel.com/.well-known/jwks
+https://app.terraform.io,1,RSA-2048,RS256,RS256,yes,https://app.terraform.io/.well-known/jwks
+https://oauth2.sigstore.dev/auth,2,RSA-2048,RS256,RS256,yes,https://oauth2.sigstore.dev/auth/keys
+https://agent.buildkite.com,1,RSA-2048,RS256,RS256,yes,https://agent.buildkite.com/.well-known/jwks
+https://codeberg.org,1,RSA-4096,RS256,RS256,yes,https://codeberg.org/login/oauth/keys
+https://www.dropbox.com,5,RSA-2048,RS256,RS256,yes,https://www.dropbox.com/.well-known/jwks
+https://zoom.us,1,RSA-2048,RS256,RS256,yes,https://zoom.us/oauth2/oidc/jwks
+https://ims-na1.adobelogin.com,11,RSA-2048,RS256,RS256,yes,https://ims-na1.adobelogin.com/ims/keys
+https://developer.api.autodesk.com,20,RSA-2048,RS256,RS256,yes,https://developer.api.autodesk.com/authentication/v2/keys
+https://secure.login.gov,1,RSA-2048,RS256,RS256,yes,https://secure.login.gov/api/openid_connect/certs
+https://api.id.me/oidc,2,EC-P-256 RSA-2048,ES256 RS256,RS256 ES256,no,https://api.id.me/oidc/.well-known/jwks
+https://access.line.me,20,EC-P-256,ES256,ES256,no,https://api.line.me/oauth2/v2.1/certs
+https://kauth.kakao.com,2,RSA-2048,RS256,RS256,yes,https://kauth.kakao.com/.well-known/jwks.json
+https://oauth.battle.net,2,RSA-2048,RS256,RS256,yes,https://oauth.battle.net/jwks/certs
+https://login.eveonline.com,2,EC-P-256 RSA-2048,ES256 RS256,HS256,no,https://login.eveonline.com/oauth/jwks
+https://accounts.shopify.com,1,RSA-2048,RS256,RS256,yes,https://accounts.shopify.com/oauth/discovery/keys
+https://identity.xero.com,1,RSA-2048,RS256,RS256,yes,https://identity.xero.com/.well-known/openid-configuration/jwks
+https://accounts.zoho.com,1,RSA-2048,RS256,RS256 RS384,yes,https://accounts.zoho.com/oauth/v2/keys
+https://login.docker.com,2,RSA-2048,RS256,HS256 RS256 PS256,yes,https://login.docker.com/.well-known/jwks.json
+https://auth0.auth0.com,2,RSA-2048,RS256,HS256 RS256 PS256,yes,https://auth0.auth0.com/.well-known/jwks.json
+https://login.okta.com,1,RSA-2048,RS256,RS256,yes,https://login.okta.com/oauth2/v1/keys
+https://login.coinbase.com,5,RSA-4096,RS256,RS256,yes,https://login.coinbase.com/.well-known/jwks.json
+https://auth.uber.com,1,RSA-2048,RS256,RS256,yes,https://auth.uber.com/oauth/v2/certs
+https://oauth.platform.intuit.com/op/v1,2,RSA-1024 RSA-2048,RS256,RS256,yes,https://oauth.platform.intuit.com/op/v1/jwks
+https://api.epicgames.dev/epic/oauth/v2,2,RSA-2048 RSA-4096,RS256,RS256,yes,https://api.epicgames.dev/epic/oauth/v2/.well-known/jwks.json
+https://oidc.circleci.com,1,RSA-2048,RS256,RS256,yes,https://oidc.circleci.com/.well-known/jwks-pub.json
+https://gitea.com,1,RSA-4096,RS256,RS256,yes,https://gitea.com/login/oauth/keys
+https://login.tailscale.com,1,RSA-4096,RS256,RS256,yes,https://login.tailscale.com/.well-known/jwks.json
+https://stackoverflow.com,1,RSA-4096,,plain RS256,yes,https://stackoverflow.com/.well-known/jwks.json
+https://www.figma.com,1,EC-P-256,ES256,ES256,no,https://www.figma.com/.well-known/jwks.json
+https://www.canva.com,1,RSA-2048,,RS256,yes,https://api.canva.com/auth/v1/oidc/jwks
+https://vstoken.dev.azure.com,3,RSA-2048,RS256,RS256,yes,https://vstoken.dev.azure.com/.well-known/jwks
+https://idbroker.webex.com/idb,1,RSA-2048,RS256,RS256,yes,https://idbroker.webex.com/idb/oauth2/v2/keys/verificationjwk
+https://authorization.go.com,1,RSA-2048,RS256,RS256,yes,https://authorization.go.com/jwks
+https://nid.naver.com,2,RSA-2048,,RS256,yes,https://nid.naver.com/oauth2/jwks
+https://dash.cloudflare.com,4,RSA-4096,RS256,RS256,yes,https://dash.cloudflare.com/.well-known/jwks.json

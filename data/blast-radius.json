@@ -1,0 +1,540 @@
+{
+ "tag": "LAB 03",
+ "title": "The Break Matrix: what falls under four different breaks",
+ "table_caption": "What an attacker could do to 23 systems under four hypothetical cryptographic breaks",
+ "caption": "All four scenarios are hypothetical: no break of this kind is public as of 29 November 2026. The verdicts are the author's reading of the cited documentation, not the result of any attack or test.",
+ "scenarios": [
+  {
+   "id": "rsa",
+   "short": "RSA only",
+   "long": "Factoring gets easy",
+   "desc": "Hypothetical: a practical way to factor 2048-bit RSA moduli appears, while elliptic curves, finite-field Diffie-Hellman, lattices, hashes and symmetric ciphers hold; whether 3072 and 4096-bit keys also fall depends on the method."
+  },
+  {
+   "id": "nfs",
+   "short": "RSA + DH",
+   "long": "The sieve family falls",
+   "desc": "Hypothetical: an advance speeds up the number field sieve, the method that factoring and finite-field discrete logarithms share, so RSA, classic Diffie-Hellman and DSA fall while elliptic curves, lattices, hashes and symmetric ciphers hold."
+  },
+  {
+   "id": "classical",
+   "short": "RSA + curves",
+   "long": "All classical public keys fall",
+   "desc": "Hypothetical: a large quantum computer, or a deeper number-theory advance, breaks RSA, Diffie-Hellman and elliptic curves (ECDH, ECDSA, Ed25519, secp256k1) together, while lattices, hashes and symmetric ciphers hold."
+  },
+  {
+   "id": "lattice",
+   "short": "Lattices",
+   "long": "A lattice scheme is weakened",
+   "desc": "Hypothetical: ML-KEM and ML-DSA lose their security margin while RSA and elliptic curves hold, which is the direction that unconfirmed commentary from November 2026 points at."
+  }
+ ],
+ "systems": [
+  {
+   "name": "HTTPS session with hybrid post-quantum key exchange (TLS 1.3, X25519MLKEM768)",
+   "uses": "X25519 plus ML-KEM-768 key exchange; AES-GCM or ChaCha20-Poly1305",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. The key exchange uses no RSA; an RSA certificate only signs the handshake. Recorded traffic stays sealed. Server identity is a separate row."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. Neither X25519 nor ML-KEM-768 rests on the number field sieve. Recorded traffic stays sealed."
+    },
+    "classical": {
+     "s": "safe",
+     "text": "Holds. The X25519 half falls, but the session key also depends on ML-KEM-768, which holds. Recorded traffic stays sealed; server identity is a separate row."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds today: X25519 still protects the session key, and the hybrid fails only if both halves fail. What is lost is the protection against a future quantum computer."
+    }
+   }
+  },
+  {
+   "name": "HTTPS session with classical key exchange (TLS 1.3, X25519)",
+   "uses": "X25519 ephemeral key exchange; AES-GCM or ChaCha20-Poly1305",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. Every TLS 1.3 key exchange is ephemeral, and RSA is used only to sign. Breaking the server's RSA key does not open recorded traffic."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. X25519 is an elliptic curve, outside the sieve's reach. The rarely negotiated finite-field groups of TLS 1.3 would not hold."
+    },
+    "classical": {
+     "s": "retro",
+     "text": "Recorded sessions can be decrypted: both X25519 public shares are in the capture, and solving either yields the session keys. Forward secrecy does not protect against this."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. No lattice scheme is involved, and X25519 is untouched in this scenario."
+    }
+   }
+  },
+  {
+   "name": "Recorded TLS 1.2 traffic with static RSA key exchange",
+   "uses": "RSA key transport under the server's certificate key (`TLS_RSA` suites)",
+   "cells": {
+    "rsa": {
+     "s": "retro",
+     "text": "Every recorded session opens once the server's key is factored: the client sent the session secret encrypted under it. A new certificate does not protect old captures."
+    },
+    "nfs": {
+     "s": "retro",
+     "text": "Same as RSA only. Recorded TLS 1.2 sessions that used finite-field DHE suites can be decrypted as well; ECDHE sessions hold."
+    },
+    "classical": {
+     "s": "retro",
+     "text": "Same as RSA only, and recorded TLS 1.2 sessions that used DHE or ECDHE suites can now be decrypted too."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. RSA is untouched here, and TLS 1.2 has no lattice key exchange: RFC 9851 froze it without one."
+    }
+   }
+  },
+  {
+   "name": "HTTPS server identity (certificate chain)",
+   "uses": "RSA or ECDSA certificates; about two thirds of trusted roots RSA",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "RSA-keyed sites are impersonated with their own certificates. Others need one forged under an RSA root: browsers demand Certificate Transparency logging, which exposes it; pinned clients refuse it."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. Certificate Transparency logs sign with ECDSA, so their proofs still cannot be faked. Forgery needs an active network position and decrypts nothing recorded."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "RSA and ECDSA certificates can all be forged, and so can the ECDSA proofs of Certificate Transparency logs. Neither that check nor a pinned classical key helps."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. No publicly trusted certificate uses ML-DSA yet; web server identity still rests on RSA and ECDSA."
+    }
+   }
+  },
+  {
+   "name": "SSH session contents (key exchange)",
+   "uses": "sntrup761 or ML-KEM-768 with X25519 by default; older: ECDH, DH",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. OpenSSH has no RSA key exchange; host and user keys only sign. Recorded sessions stay sealed."
+    },
+    "nfs": {
+     "s": "part",
+     "text": "Depends on what was negotiated. Sessions that used finite-field Diffie-Hellman can be decrypted from recordings; Curve25519 and hybrid exchanges hold. sshd disables finite-field groups by default since 10.0."
+    },
+    "classical": {
+     "s": "part",
+     "text": "Depends on version. Hybrid exchanges (default since OpenSSH 9.0, ML-KEM since 10.0) hold through their post-quantum half. Sessions negotiated with plain Curve25519, ECDH or DH can be decrypted."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Both hybrid exchanges also depend on X25519, which is untouched, so a weaker ML-KEM or sntrup761 half is not enough. Classical exchanges use no lattice."
+    }
+   }
+  },
+  {
+   "name": "SSH login and host identity with RSA keys",
+   "uses": "RSA signatures (`rsa-sha2-256`, `rsa-sha2-512`) on host and user keys",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "A forged host signature allows a man-in-the-middle at connect time; a forged user signature logs in wherever that key is accepted. Recorded sessions stay sealed."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. A new Ed25519 key helps only after the old RSA key is removed from `authorized_keys` and `known_hosts`."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Same as RSA only, and moving to Ed25519 or ECDSA no longer helps. The hybrid `ssh-mldsa44-ed25519` key type in OpenSSH 10.6 would."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. RSA signatures are untouched in this scenario."
+    }
+   }
+  },
+  {
+   "name": "SSH login and host identity with Ed25519 keys",
+   "uses": "Ed25519 signatures on host and user keys",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. Ed25519 is an elliptic-curve signature. The protection is real only once no RSA key is still accepted in `authorized_keys` or `known_hosts`."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds, on the same condition: no RSA key may remain accepted on either side. OpenSSH removed DSA keys in 10.0."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Ed25519 signatures can be forged: a man-in-the-middle at connect time, and login as the user. Whether recorded sessions open depends on the key exchange, not on this key."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Ed25519 is untouched. The hybrid `ssh-mldsa44-ed25519` type also holds, because its Ed25519 half does."
+    }
+   }
+  },
+  {
+   "name": "Email encrypted to an RSA key (OpenPGP, S/MIME)",
+   "uses": "RSA encrypts each message's AES session key; no forward secrecy",
+   "cells": {
+    "rsa": {
+     "s": "both",
+     "text": "Every stored or intercepted message to that key can be decrypted, however old. Signatures made with RSA keys can be forged as well."
+    },
+    "nfs": {
+     "s": "both",
+     "text": "Same as RSA only. Older OpenPGP keys that use ElGamal encryption and DSA signatures fall as well."
+    },
+    "classical": {
+     "s": "both",
+     "text": "Same, and elliptic-curve OpenPGP and S/MIME keys fall too. Only the composite post-quantum keys of RFC 9980 (ML-KEM-768 plus X25519) keep mail sealed."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. RSA is untouched. Mail to the composite keys of RFC 9980 also holds, because their X25519 half does."
+    }
+   }
+  },
+  {
+   "name": "Signal messages",
+   "uses": "X25519 plus Kyber-1024 handshake (PQXDH); ML-KEM-768 ratchet; AES-256",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. The message protocol uses no RSA. App updates and web connections around it are covered by other rows."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. The protocol uses no RSA and no finite-field Diffie-Hellman."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Recorded messages hold: session keys also depend on Kyber-1024 and ML-KEM-768. Identity keys are Curve25519, so an active attacker could impersonate a contact in new sessions."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Kyber-1024 and ML-KEM-768 lose margin, but every key also depends on X25519. An attacker would have to break both."
+    }
+   }
+  },
+  {
+   "name": "WhatsApp messages",
+   "uses": "Curve25519 key agreement; AES-256-CBC with HMAC-SHA256; Noise transport",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. WhatsApp's whitepaper describes Curve25519, AES-256 and HMAC-SHA256 and never mentions RSA, in the message path or the transport."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. Curve25519 is an elliptic curve; the documented protocol has no finite-field Diffie-Hellman."
+    },
+    "classical": {
+     "s": "both",
+     "text": "Recorded messages can be decrypted: transport and end-to-end layers both rest on Curve25519. Identities can be forged too. The whitepaper of 30 October 2026 documents no post-quantum protection."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. The whitepaper documents no lattice scheme, so there is nothing here to weaken."
+    }
+   }
+  },
+  {
+   "name": "Software updates and code signing with RSA",
+   "uses": "RSA signatures, 2048 to 4096 bits, on updates and packages",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "Malicious updates verify as vendor-signed wherever the chain has a 2048-bit key. Larger keys (Ubuntu's 4096-bit archive key) depend on the method. No past data is exposed."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. Channels signed with ECDSA or Ed25519, such as npm and Sigstore, hold."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "RSA, ECDSA and Ed25519 signatures on updates can all be forged. Hybrid ML-DSA signing (Android 17, RHEL 10.1) helps only where the verifier enforces the post-quantum half."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. RSA is untouched, and the hybrid schemes now shipping keep a classical half: RSA 4096 on Android 17, Ed448 on RHEL 10.1."
+    }
+   }
+  },
+  {
+   "name": "Firmware and Secure Boot roots",
+   "uses": "RSA-2048 keys in UEFI and Intel Boot Guard; hashes in fuses",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "Forged signatures on Secure Boot database updates and Intel Boot Guard manifests would verify, admitting a malicious bootloader. Fused key hashes cannot be rotated."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. AMD's root is RSA 4096 and ESP32-H2 uses RSA 3072; whether those fall depends on the method."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Same as RSA only: these roots are RSA, so elliptic curves change nothing. No past data is exposed; the damage is malware that survives reinstallation."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. These roots are RSA. ML-DSA reached the TPM specification and Android Verified Boot only in 2026 and is not what fielded PCs verify."
+    }
+   }
+  },
+  {
+   "name": "Login tokens signed RS256 (JWT, OpenID Connect, SAML)",
+   "uses": "RSA signatures (RS256), mostly with 2048-bit issuer keys",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "An attacker mints valid tokens for any user of the issuer. Short token lifetimes do not help, because fresh ones can be forged. Nothing recorded is exposed."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. A new RSA key does not help; the issuer must move to ES256 or EdDSA, which several large providers do not offer."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Same, and tokens signed with ES256 or EdDSA can be forged too. Verifiers would need a post-quantum algorithm such as ML-DSA (RFC 9964)."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. These tokens are signed with RSA, which is untouched in this scenario."
+    }
+   }
+  },
+  {
+   "name": "Passkeys and WebAuthn",
+   "uses": "ECDSA P-256 signatures (ES256); RS256 on some Windows devices",
+   "cells": {
+    "rsa": {
+     "s": "part",
+     "text": "ES256 passkeys hold. It depends on the credential: some Windows Hello setups are reported to register RS256 keys, and those could be forged."
+    },
+    "nfs": {
+     "s": "part",
+     "text": "Same as RSA only: ES256 credentials hold, RS256 credentials do not."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "ES256 signatures can be forged by anyone who obtains the credential's public key, which the website stores and never treated as secret. Nothing recorded is exposed."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Passkeys in use today sign with ECDSA or RSA, not with a lattice scheme."
+    }
+   }
+  },
+  {
+   "name": "DNSSEC and DKIM email signatures",
+   "uses": "RSA/SHA-256 at the DNS root; DKIM keys almost all RSA",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "Forged DNS records validate from the root down, even under ECDSA-signed zones. Forged mail passes DKIM and DMARC for any RSA-signing domain. Nothing recorded is exposed."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. The many DKIM keys of 1024 bits or less would fall first."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Same, and ECDSA-signed zones such as .com and .net and Ed25519 DKIM keys fall too. No post-quantum algorithm is adopted for DNSSEC."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Neither DNSSEC nor DKIM uses a lattice signature."
+    }
+   }
+  },
+  {
+   "name": "Full-disk encryption and password-manager vaults",
+   "uses": "AES with password-derived or TPM-held keys; RSA wraps sharing keys",
+   "cells": {
+    "rsa": {
+     "s": "part",
+     "text": "Depends on product. Disks unlocked by password or TPM, and KeePass, hold. RSA-wrapped key copies (every 1Password vault, shared items, BitLocker Network Unlock) open to whoever obtains them."
+    },
+    "nfs": {
+     "s": "part",
+     "text": "Same as RSA only: the exposure sits wherever a copy of the disk or vault key was wrapped with RSA."
+    },
+    "classical": {
+     "s": "part",
+     "text": "Same, plus any key copy wrapped with elliptic curves instead of RSA. Keys derived only from a password still hold."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. No documented disk or vault key wrapping uses ML-KEM. Bitwarden's newer accounts add ML-DSA-44 signature keys; that touches signing, not stored vault contents."
+    }
+   }
+  },
+  {
+   "name": "Secrets wrapped with RSA (cloud keys, sealed secrets, backups)",
+   "uses": "RSA-OAEP wraps an AES data key; no forward secrecy",
+   "cells": {
+    "rsa": {
+     "s": "retro",
+     "text": "Whoever holds a wrapped blob recovers its data key and everything under it, including old copies in Git or backups. Rotating only the RSA key does not help."
+    },
+    "nfs": {
+     "s": "retro",
+     "text": "Same as RSA only. Wraps under 3072 or 4096-bit keys (the Sealed Secrets default is 4096) depend on how far the method scales."
+    },
+    "classical": {
+     "s": "retro",
+     "text": "Same, and elliptic-curve envelopes fall too: X25519 sealed boxes and age's default recipients. Only symmetric or post-quantum wrapping keeps old ciphertext sealed."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds: RSA is untouched. The exposure would sit in anything already re-wrapped with ML-KEM alone; a hybrid wrap would still hold."
+    }
+   }
+  },
+  {
+   "name": "WireGuard VPN",
+   "uses": "Curve25519, ChaCha20-Poly1305, BLAKE2s; optional pre-shared symmetric key",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. WireGuard uses no RSA."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. Its only public-key step is Curve25519, an elliptic curve."
+    },
+    "classical": {
+     "s": "part",
+     "text": "Depends on the pre-shared key. Without one (Tailscale documents that it uses none), recorded tunnels can be decrypted and peers impersonated. With one mixed in, the tunnel holds."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. WireGuard has no lattice step. Where a provider derives the pre-shared key from ML-KEM, Curve25519 still protects the tunnel."
+    }
+   }
+  },
+  {
+   "name": "Bitcoin and Ethereum funds",
+   "uses": "ECDSA and Schnorr signatures on secp256k1; hashed addresses",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds on chain: neither protocol uses RSA. Exchanges, wallet downloads and login tokens around the chain still depend on RSA; see those rows."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. secp256k1 is an elliptic curve, outside the reach of the number field sieve."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Coins can be spent by forging signatures for any address whose public key is on chain: about 6.26 million BTC per Chaincode Labs (2025). Theft is irreversible."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Neither chain signs with a lattice scheme. Bitcoin's BIP-360 is a draft and adds no post-quantum signatures."
+    }
+   }
+  },
+  {
+   "name": "Payment cards, offline EMV authentication",
+   "uses": "RSA signatures with 1408 to 1984-bit scheme keys; symmetric online cryptograms",
+   "cells": {
+    "rsa": {
+     "s": "forge",
+     "text": "Counterfeit cards pass offline authentication: scheme keys are at most 1984 bits. EMVCo puts offline transactions under 1% in most countries; online authorisation uses symmetric cryptograms and holds."
+    },
+    "nfs": {
+     "s": "forge",
+     "text": "Same as RSA only. EMV has specified elliptic curves since 2021 but set no migration date, so cards in use sign with RSA."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "Same as RSA only. The elliptic-curve option would not help here, and EMVCo has set no post-quantum migration date."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. EMV uses RSA and symmetric cryptograms; no lattice scheme is specified."
+    }
+   }
+  },
+  {
+   "name": "Passports and national ID chips",
+   "uses": "RSA or ECDSA signatures, chosen per country; ten-year validity",
+   "cells": {
+    "rsa": {
+     "s": "part",
+     "text": "Depends on the issuing state. Chips signed with RSA can be forged to pass Passive Authentication; ECDSA issuers hold. Chips cannot be updated and documents last ten years."
+    },
+    "nfs": {
+     "s": "part",
+     "text": "Same as RSA only. DSA, which ICAO also permits, falls too; ECDSA issuers hold."
+    },
+    "classical": {
+     "s": "forge",
+     "text": "RSA and ECDSA documents can both be forged. Border systems must accept every permitted algorithm, and ICAO's post-quantum profile is still being specified."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. Travel documents are signed with RSA, DSA or ECDSA; no lattice signature is in use."
+    }
+   }
+  },
+  {
+   "name": "Post-quantum algorithms used alone (ML-KEM or ML-DSA, no classical half)",
+   "uses": "ML-KEM key exchange or key wrapping, ML-DSA certificates, with no elliptic-curve or RSA partner",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. No RSA is involved."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. Lattice problems are unrelated to the number field sieve."
+    },
+    "classical": {
+     "s": "safe",
+     "text": "Holds. This is the case these algorithms were standardized for."
+    },
+    "lattice": {
+     "s": "both",
+     "text": "Exposed, with nothing behind it. Recorded sessions and wrapped keys open, and signatures can be forged. Still rare: F5 Labs counted pure post-quantum key exchange on [1,472 of 845,871 sites](https://www.f5.com/labs/articles/2026-state-of-pqc-on-the-web) in September 2026."
+    }
+   }
+  },
+  {
+   "name": "Control: hash-based signatures and pre-shared-key tunnels",
+   "uses": "LMS or XMSS signatures; pre-shared symmetric keys with AES or ChaCha20",
+   "cells": {
+    "rsa": {
+     "s": "safe",
+     "text": "Holds. Hash-based signatures need only a hash function, and a pre-shared key needs only a symmetric cipher. No factoring problem is involved."
+    },
+    "nfs": {
+     "s": "safe",
+     "text": "Holds. No RSA, Diffie-Hellman or DSA is involved."
+    },
+    "classical": {
+     "s": "safe",
+     "text": "Holds. Hashes and symmetric ciphers are outside this break; NIST counts symmetric primitives of 128 bits or more as meeting its lowest post-quantum category."
+    },
+    "lattice": {
+     "s": "safe",
+     "text": "Holds. LMS and XMSS are hash-based, not lattice-based, and a pre-shared key involves no public-key step."
+    }
+   }
+  }
+ ]
+}

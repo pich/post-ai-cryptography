@@ -1,0 +1,527 @@
+{
+ "tag": "LAB",
+ "title": "The RSA break playbook: pick your role, tick what is done",
+ "caption": "**A preparedness checklist, not an alarm.** No break of RSA-2048 has been published as of 29 November 2026. Commands were run on 29 November 2026 with OpenSSH 10.3p1 and OpenSSL 4.1.0, or come from the documentation linked in the sections below, where the minimum versions are given. The order, read the past first and fake the present second, is my editorial judgment.",
+ "horizons": [
+  {
+   "id": "hour",
+   "title": "First hour",
+   "items": [
+    {
+     "id": "status",
+     "roles": [
+      "you",
+      "dev",
+      "ops",
+      "lead"
+     ],
+     "title": "Read the dated status before you touch a key.",
+     "text": "Open [Did AI Break RSA-2048?](https://piszczek.pl/blog/did-ai-break-rsa-2048) and place the claim on the Claim Verification Ladder. A claim with no factors, no paper and no advisory changes nothing today."
+    },
+    {
+     "id": "owner",
+     "roles": [
+      "lead"
+     ],
+     "title": "Name one person who decides.",
+     "text": "One owner and one deputy hold the trigger for rotation. Write down which evidence makes them act and what they do within the hour."
+    },
+    {
+     "id": "update-devices",
+     "roles": [
+      "you"
+     ],
+     "title": "Update your browser, phone and messengers.",
+     "text": "Current browsers and Signal already use hybrid post-quantum key exchange, and you get it by installing updates. Change nothing else today."
+    },
+    {
+     "id": "ssh-key-type",
+     "roles": [
+      "you",
+      "dev"
+     ],
+     "title": "Check what type your SSH keys are.",
+     "text": "The last field prints `(RSA)`, `(ED25519)` or `(ECDSA)`. Repeat for every `.pub` file you have.",
+     "cmd": "ssh-keygen -lf ~/.ssh/id_ed25519.pub"
+    },
+    {
+     "id": "ssh-kex-support",
+     "roles": [
+      "you",
+      "dev",
+      "ops"
+     ],
+     "title": "Check that your SSH client supports a hybrid key exchange.",
+     "text": "Look for `mlkem768x25519-sha256` (OpenSSH 9.9 or newer) or `sntrup761x25519-sha512` (9.0 or newer). If neither is listed, update the client.",
+     "cmd": "ssh -Q kex"
+    },
+    {
+     "id": "ssh-kex-negotiated",
+     "roles": [
+      "dev",
+      "ops"
+     ],
+     "title": "Check which key exchange a real SSH session negotiates.",
+     "text": "On 29 November 2026 this printed `mlkem768x25519-sha256` for GitHub. Run it against your own servers as well.",
+     "cmd": "ssh -v git@github.com 2>&1 | grep \"kex: algorithm\""
+    },
+    {
+     "id": "tls-hybrid-check",
+     "roles": [
+      "dev",
+      "ops"
+     ],
+     "title": "Check your edge for the hybrid TLS group.",
+     "text": "A line reading `Negotiated TLS1.3 group: X25519MLKEM768` means the server supports it. Your own OpenSSL must be 3.5 or newer.",
+     "cmd": "openssl s_client -connect example.com:443 -groups X25519MLKEM768 -brief </dev/null"
+    },
+    {
+     "id": "tls-static-rsa-check",
+     "roles": [
+      "ops"
+     ],
+     "title": "Test whether a server still accepts RSA key exchange.",
+     "text": "A completed handshake means the server still accepts it, so sessions from old clients have no forward secrecy. `Cipher is (NONE)` means the server refused.",
+     "cmd": "openssl s_client -connect example.com:443 -tls1_2 -cipher 'kRSA:@SECLEVEL=0' </dev/null"
+    },
+    {
+     "id": "chain-key-types",
+     "roles": [
+      "ops"
+     ],
+     "title": "Read the key and signature algorithm of your certificate.",
+     "text": "Look at `Public Key Algorithm` and `Signature Algorithm`. This decodes the leaf; the loop for the whole chain is in the first-hour section.",
+     "cmd": "openssl s_client -connect example.com:443 -showcerts </dev/null | openssl x509 -noout -text"
+    },
+    {
+     "id": "jwks-check",
+     "roles": [
+      "dev"
+     ],
+     "title": "Look at what your identity provider signs with.",
+     "text": "The output lists the key type and algorithm of each published key. The URL is Google's public key set; replace it with your issuer's `jwks_uri`.",
+     "cmd": "curl -s https://www.googleapis.com/oauth2/v3/certs | jq -r '.keys[] | [.kid, .kty, (.alg // \"-\"), (.crv // \"-\"), (.use // \"-\")] | @tsv'"
+    },
+    {
+     "id": "list-key-transport",
+     "roles": [
+      "dev",
+      "ops",
+      "lead"
+     ],
+     "title": "List where RSA carries a secret.",
+     "text": "TLS 1.2 RSA cipher suites, RSA-encrypted email and backups, RSA-wrapped data keys, and every secret sent through them. That exposure is permanent, so this list comes first."
+    },
+    {
+     "id": "list-signing-keys",
+     "roles": [
+      "dev",
+      "lead"
+     ],
+     "title": "List the keys that sign what others trust.",
+     "text": "Code signing, update and firmware keys, private certificate authorities, token-signing keys and SSH certificate authorities. Record the algorithm, the size, the owner and where the verifier lives."
+    },
+    {
+     "id": "detection-on",
+     "roles": [
+      "ops"
+     ],
+     "title": "Turn on the detection you already have.",
+     "text": "OpenSSH 10.6 servers [log clients](https://www.openssh.org/txt/release-10.6) that use a key exchange without post-quantum protection, and AWS [documents a CloudTrail filter](https://docs.aws.amazon.com/kms/latest/developerguide/pqtls.html) for KMS calls made without ML-KEM. Neither needs a new tool."
+    },
+    {
+     "id": "contacts",
+     "roles": [
+      "lead"
+     ],
+     "title": "Confirm you can reach people without your usual tools.",
+     "text": "Keep an offline list of contacts at your certificate authority, identity provider and key vendors, and of your own on-call staff."
+    }
+   ]
+  },
+  {
+   "id": "week",
+   "title": "First week",
+   "items": [
+    {
+     "id": "ssh-new-key",
+     "roles": [
+      "you",
+      "dev"
+     ],
+     "title": "Generate an Ed25519 SSH key.",
+     "text": "Ed25519 has been the `ssh-keygen` default since OpenSSH 9.5. A new key protects nothing until the old RSA public key is removed everywhere it is accepted.",
+     "cmd": "ssh-keygen -t ed25519 -a 64 -C \"user@host 2026-11\""
+    },
+    {
+     "id": "ssh-git-hosting",
+     "roles": [
+      "you",
+      "dev"
+     ],
+     "title": "Delete RSA keys from GitHub and GitLab.",
+     "text": "GitHub: Settings, SSH and GPG keys, Delete. GitLab: Edit profile, Access, SSH keys, Delete. Compare fingerprints first with `ssh-add -l -E sha256`.",
+     "cmd": "gh ssh-key delete <id> --yes"
+    },
+    {
+     "id": "ssh-authorized-keys",
+     "roles": [
+      "dev",
+      "ops"
+     ],
+     "title": "Remove RSA keys from every authorized_keys file.",
+     "text": "List the keys each account accepts and delete the `(RSA)` lines once their owner has a replacement.",
+     "cmd": "ssh-keygen -lf ~/.ssh/authorized_keys"
+    },
+    {
+     "id": "ssh-known-hosts",
+     "roles": [
+      "you",
+      "dev",
+      "ops"
+     ],
+     "title": "Purge old RSA host keys from known_hosts.",
+     "text": "A client that still trusts a server's old RSA host key can be shown a forged one after the server has moved on.",
+     "cmd": "ssh-keygen -R host.example.com"
+    },
+    {
+     "id": "sshd-no-rsa",
+     "roles": [
+      "ops"
+     ],
+     "title": "Stop sshd presenting and accepting RSA.",
+     "text": "Set `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms` and `CASignatureAlgorithms` as shown in the SSH section. Test the file and keep a second session open before you reload.",
+     "cmd": "sshd -t"
+    },
+    {
+     "id": "ssh-hybrid-kex",
+     "roles": [
+      "ops"
+     ],
+     "title": "Restrict SSH key exchange to hybrids where clients allow it.",
+     "text": "This `sshd_config` line locks out clients that lack these algorithms, which were not defaults before OpenSSH 9.0. Apply it one host group at a time.",
+     "cmd": "KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com"
+    },
+    {
+     "id": "tls-no-static-rsa",
+     "roles": [
+      "ops"
+     ],
+     "title": "Turn off RSA key exchange and old protocol versions.",
+     "text": "Allow only ECDHE suites in TLS 1.2, or TLS 1.3 alone. The nginx line is shown; Apache, Caddy and HAProxy are in the TLS section.",
+     "cmd": "ssl_ciphers ECDHE+AESGCM:ECDHE+CHACHA20;"
+    },
+    {
+     "id": "tls-hybrid-on",
+     "roles": [
+      "ops"
+     ],
+     "title": "Enable X25519MLKEM768 on every TLS endpoint you run.",
+     "text": "With a server linked against OpenSSL 3.5 or newer this is mostly an upgrade. Set the list explicitly if you want the order fixed, then repeat the first-hour check.",
+     "cmd": "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;"
+    },
+    {
+     "id": "lb-policies",
+     "roles": [
+      "ops"
+     ],
+     "title": "Check load balancer policies created by scripts or templates.",
+     "text": "AWS listeners created through the CLI or CloudFormation default to a 2016 policy with no post-quantum groups. Listeners created in the console get one.",
+     "cmd": "aws elbv2 describe-ssl-policies --query \"SslPolicies[?contains(Name,'PQ')].Name\""
+    },
+    {
+     "id": "runtimes",
+     "roles": [
+      "dev"
+     ],
+     "title": "Upgrade runtimes to versions with hybrid TLS by default.",
+     "text": "Go 1.24, JDK 27 ([JEP 527](https://openjdk.org/jeps/527)) and anything linked against OpenSSL 3.5 or newer offer X25519MLKEM768 without configuration. Check that no code pins an older group list."
+    },
+    {
+     "id": "ecdsa-leaf",
+     "roles": [
+      "ops"
+     ],
+     "title": "Reissue leaf certificates with ECDSA keys.",
+     "text": "Certbot keeps the old key type on renewal unless told otherwise. This removes RSA from your own handshake signature, not from the public roots.",
+     "cmd": "certbot renew --key-type ecdsa --cert-name example.com --force-renewal"
+    },
+    {
+     "id": "private-trust-stores",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Remove RSA anchors from trust stores you control.",
+     "text": "In private PKI, mutual TLS and service meshes you decide which roots are trusted. There a chain with no RSA does shut out a forged RSA certificate authority."
+    },
+    {
+     "id": "jwt-new-key",
+     "roles": [
+      "dev"
+     ],
+     "title": "Publish an ES256 or EdDSA signing key next to the RSA one.",
+     "text": "Add it to the key set under a new `kid`, wait one cache lifetime, then switch signing. Keep the RSA key published until the longest-lived token has expired."
+    },
+    {
+     "id": "jwt-allow-list",
+     "roles": [
+      "dev"
+     ],
+     "title": "Pin the algorithms each verifier accepts.",
+     "text": "[RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html) requires an explicit allow-list and one algorithm per key. Forgery stops when RS256 leaves that list; shorter token lifetimes do not stop it."
+    },
+    {
+     "id": "rotate-travelled-secrets",
+     "roles": [
+      "dev",
+      "ops",
+      "lead"
+     ],
+     "title": "Rotate the secrets that travelled under RSA.",
+     "text": "Passwords, API keys, tokens and data keys that crossed a static-RSA TLS session, an RSA-encrypted message or an RSA-wrapped store. Re-encrypting old ciphertext does not help against copies already taken."
+    },
+    {
+     "id": "stop-rsa-mail",
+     "roles": [
+      "you",
+      "dev"
+     ],
+     "title": "Stop sending secrets in RSA-encrypted mail and files.",
+     "text": "Use Signal for conversations, and age 1.3.0 or newer with a post-quantum recipient for files.",
+     "cmd": "age-keygen -pq -o key.txt"
+    },
+    {
+     "id": "passkeys",
+     "roles": [
+      "you"
+     ],
+     "title": "Turn on passkeys for your main accounts.",
+     "text": "Passkeys sign with elliptic-curve keys by default and resist phishing in every scenario."
+    },
+    {
+     "id": "first-inventory",
+     "roles": [
+      "dev",
+      "ops",
+      "lead"
+     ],
+     "title": "Build the first inventory in one hour.",
+     "text": "Scan your host list with pqcscan, testssl.sh and ssh-audit, and your repositories with gitleaks. Record the algorithm, key size, owner and what each key protects.",
+     "cmd": "pqcscan tls-scan -t example.com:443 -o tls.json"
+    },
+    {
+     "id": "short-lifetimes",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Shorten certificate and token lifetimes.",
+     "text": "A forged certificate only pays while the key it imitates is trusted. Let's Encrypt already offers [45-day and 6-day certificates](https://letsencrypt.org/2025/12/02/from-90-to-45/)."
+    },
+    {
+     "id": "first-drill",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Rotate one low-risk signing key to another algorithm.",
+     "text": "Do it end to end, including the verifiers and the removal of the old key, and write down how long it took."
+    }
+   ]
+  },
+  {
+   "id": "quarter",
+   "title": "First quarter",
+   "items": [
+    {
+     "id": "cbom-ci",
+     "roles": [
+      "dev",
+      "ops"
+     ],
+     "title": "Generate the inventory in CI as a CBOM.",
+     "text": "A CycloneDX cryptographic bill of materials for each image and repository stays true because the pipeline rebuilds it.",
+     "cmd": "cbomkit-theia image nginx > cbom.json"
+    },
+    {
+     "id": "kms-review",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Review every asymmetric key in cloud KMS and HSMs.",
+     "text": "`aws kms describe-key` reports each key's `KeySpec`. ACM's `list-certificates` [hides every key type](https://docs.aws.amazon.com/cli/latest/reference/acm/list-certificates.html) except RSA-1024 and RSA-2048 unless you ask for the others with its `includes` option."
+    },
+    {
+     "id": "rewrap",
+     "roles": [
+      "dev",
+      "ops"
+     ],
+     "title": "Replace RSA key wrapping.",
+     "text": "Re-wrap data keys under a symmetric KMS key or a hybrid KEM key, then rotate the data keys themselves."
+    },
+    {
+     "id": "dual-sign",
+     "roles": [
+      "dev"
+     ],
+     "title": "Dual-sign releases.",
+     "text": "Add an ML-DSA or SLH-DSA signature next to the classical one and make verifiers require both. Needs OpenSSL 3.5 or newer.",
+     "cmd": "openssl pkeyutl -sign -inkey mldsa.key -in release.tar.gz -out release.tar.gz.mldsa.sig"
+    },
+    {
+     "id": "jwt-finish",
+     "roles": [
+      "dev"
+     ],
+     "title": "Finish the move from RS256 to ES256 or EdDSA.",
+     "text": "Remove the RSA key from the key set and RS256 from every verifier allow-list. If your identity provider offers only RS256, put it on the vendor list."
+    },
+    {
+     "id": "second-root",
+     "roles": [
+      "dev",
+      "lead"
+     ],
+     "title": "Give every system a recovery path that avoids its own algorithm.",
+     "text": "Provision a second root or verifier key from a different family now. A rotation signed only by the broken key is itself forgeable."
+    },
+    {
+     "id": "rotation-drill",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Run a full rotation drill with a stopwatch.",
+     "text": "Rotate one production signing key to a different algorithm, including verifiers and revocation. The time it takes is your real response time."
+    },
+    {
+     "id": "psk-tunnels",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Add pre-shared keys to the few tunnels that matter most.",
+     "text": "A symmetric key mixed into IKEv2 ([RFC 8784](https://www.rfc-editor.org/rfc/rfc8784.html)) or WireGuard keeps a link confidential whatever happens to public-key algorithms."
+    },
+    {
+     "id": "monitoring",
+     "roles": [
+      "ops"
+     ],
+     "title": "Monitor Certificate Transparency and key-usage logs.",
+     "text": "A certificate forged through a broken RSA authority has to be logged before Chrome accepts it, so a monitor on your domains can see it. Alert on signing or decryption by callers you do not expect."
+    },
+    {
+     "id": "vendor-questions",
+     "roles": [
+      "lead"
+     ],
+     "title": "Send the vendor questions.",
+     "text": "Ask every supplier the questions in the first-quarter section and record the dates they give. For new purchases, CISA [lists the product categories](https://www.cisa.gov/resources-tools/resources/product-categories-technologies-use-post-quantum-cryptography-standards) where post-quantum key exchange is widely available."
+    },
+    {
+     "id": "account-recovery",
+     "roles": [
+      "you"
+     ],
+     "title": "Review who can recover your accounts and how.",
+     "text": "Recovery email addresses, phone numbers and backup codes decide who can take over an account. Remove the ones you no longer control."
+    },
+    {
+     "id": "password-manager-sharing",
+     "roles": [
+      "you"
+     ],
+     "title": "Check how your password manager shares and recovers vaults.",
+     "text": "Sharing, emergency access and account recovery wrap vault keys with RSA in several products, as the [checklist fact-check](https://piszczek.pl/blog/rsa-break-checklist-fact-checked) documents. Change the passwords you shared that way."
+    }
+   ]
+  },
+  {
+   "id": "year",
+   "title": "First year",
+   "items": [
+    {
+     "id": "hash-based-roots",
+     "roles": [
+      "dev",
+      "lead"
+     ],
+     "title": "Move firmware and long-lived roots to hash-based signatures.",
+     "text": "LMS and XMSS are approved in [NIST SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) and SLH-DSA in FIPS 205. They rest on hash functions alone."
+    },
+    {
+     "id": "pq-signatures",
+     "roles": [
+      "dev",
+      "ops"
+     ],
+     "title": "Adopt post-quantum signatures where both ends support them.",
+     "text": "OpenSSH 10.6 has a hybrid of ML-DSA-44 and Ed25519. Client and server both need 10.6 or newer.",
+     "cmd": "ssh-keygen -t mldsa44-ed25519"
+    },
+    {
+     "id": "mtc-watch",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Track Merkle Tree Certificates.",
+     "text": "No post-quantum certificate is publicly trusted for TLS. Chrome's plan reaches requirements for a new root store in the third quarter of 2027."
+    },
+    {
+     "id": "hardware-exit",
+     "roles": [
+      "ops",
+      "lead"
+     ],
+     "title": "Write the exit plan for hardware you cannot update.",
+     "text": "List devices whose verification key or code is fixed at manufacture, restrict their network paths, and set a replacement date for each."
+    },
+    {
+     "id": "automate-renewal",
+     "roles": [
+      "ops"
+     ],
+     "title": "Automate certificate renewal before the limits drop.",
+     "text": "Public TLS certificates are capped at 100 days from 15 March 2027 and 47 days from 15 March 2029. ACME renewal information ([RFC 9773](https://www.rfc-editor.org/rfc/rfc9773.html)) lets the certificate authority ask clients to renew early."
+    },
+    {
+     "id": "plan-to-dates",
+     "roles": [
+      "lead"
+     ],
+     "title": "Plan against 2030, 2031 and 2035.",
+     "text": "NIST deprecates RSA, ECDSA and EdDSA after 2030 and disallows them after 2035. US federal high-impact systems need post-quantum key establishment by the end of 2030 and signatures by the end of 2031."
+    },
+    {
+     "id": "no-hard-coded-algorithms",
+     "roles": [
+      "dev"
+     ],
+     "title": "Remove hard-coded algorithms.",
+     "text": "Read algorithms from configuration and tag stored data and tokens with a key identifier, so the next change is a setting."
+    },
+    {
+     "id": "keep-less",
+     "roles": [
+      "lead"
+     ],
+     "title": "Keep less.",
+     "text": "Nothing repairs ciphertext an attacker already holds. Shorter retention is the one control that shrinks what a future break can open."
+    },
+    {
+     "id": "personal-pgp",
+     "roles": [
+      "you"
+     ],
+     "title": "Replace a personal RSA OpenPGP key.",
+     "text": "Post-quantum OpenPGP is [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html), and [GnuPG 2.5.23](https://github.com/gpg/gnupg/blob/master/NEWS) added ML-KEM encryption. Publish the new key and retire the old one."
+    }
+   ]
+  }
+ ]
+}
